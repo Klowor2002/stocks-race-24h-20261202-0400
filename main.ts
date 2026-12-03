@@ -20,6 +20,18 @@
 // whipsawed badly; this bot is pure mean-reversion plus that one swing
 // sleeve, which is a genuinely different signal, horizon and sizing.
 //
+// Measured stand-downs (grade-local on this dev window, see the build
+// report): NVDAX lost money under every long design tried — dip sleeves
+// (-9.28 over 30 trades), patient wider-stop sleeves, a 240-bar swing
+// sleeve (-4.04) and even buy-and-hold (-0.56) — because its late-window
+// slide (-2.38% over its worst 6 hours) turns every dip into a falling
+// knife. SPYX lost under every swing parameterisation tried too: its
+// whole-day range is 0.87%, so a 0.6% take-profit is barely reachable
+// and the ~42 bps round trip eats the rest. Both are therefore stood
+// down (maxLots 0) and the capital concentrates where the measured
+// expectancy is positive: TSLAX dip-bounce and the QQQX swing. The
+// sleeves below describe the design; the CONFIG table is the truth.
+//
 // Sleeves, per asset:
 //   SHALLOW (volatile pair only): the close sits a small dip below the
 //     trailing 60-bar high and the last two closes stopped falling (a
@@ -61,7 +73,14 @@
 
 import { runBars, type Bar, type Batch, type BarsState, type BuyInput, type SellInput } from './vendor/makefun-bars.ts';
 
-/** Per-asset sleeve parameters. Sizes are USDC quote units (6 decimals). */
+/**
+ * Per-asset sleeve parameters. Sizes are USDC quote units (6 decimals).
+ * Revision note: TSLAX lots bought after bar ~730 with the original
+ * 600-bar time stop were still open when the late-window slide arrived
+ * and gave back about $4.98 over three lots; the time stop is 420 bars
+ * and the last entry bar 780, so a TSLAX lot must prove itself well
+ * before the window's final stretch.
+ */
 interface SleeveConfig {
   /** Trailing-high lookback for the dip sleeves, in bars. */
   lookback: number;
@@ -110,8 +129,8 @@ const CONFIG: Record<string, SleeveConfig> = {
     shallowSize: 120_000_000n, deepSize: 200_000_000n,
     shallowTp: 0.011, deepTp: 0.016,
     trailArm: 0.007, trailGive: 0.005, stop: 0.010,
-    shallowTimeStop: 600, deepTimeStop: 600, maxLots: 5, spacing: 3,
-    dayDropBrake: 0.018, swing: false, shallowLastBar: 840, deepLastBar: 840,
+    shallowTimeStop: 420, deepTimeStop: 420, maxLots: 5, spacing: 3,
+    dayDropBrake: 0.018, swing: false, shallowLastBar: 780, deepLastBar: 780,
   },
   QQQX: {
     lookback: 240, shallowDip: 0.0015, deepDip: 0,
@@ -126,7 +145,7 @@ const CONFIG: Record<string, SleeveConfig> = {
     shallowSize: 120_000_000n, deepSize: 0n,
     shallowTp: 0.006, deepTp: 0,
     trailArm: 0.003, trailGive: 0.0025, stop: 0.005,
-    shallowTimeStop: 480, deepTimeStop: 900, maxLots: 3, spacing: 15,
+    shallowTimeStop: 480, deepTimeStop: 900, maxLots: 0, spacing: 15,
     dayDropBrake: 0.004, swing: true, shallowLastBar: 960, deepLastBar: -1,
   },
 };
